@@ -1,0 +1,6 @@
+{
+  "name": "Nova Pad",
+  "description": "A modern, Android-inspired notebook app for easy organization, featuring AI-powered smart categorization and cloud sync.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

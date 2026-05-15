@@ -1,0 +1,52 @@
+{
+  "entities": {
+    "Note": {
+      "title": "Note",
+      "description": "A single note document",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "The title of the note" },
+        "content": { "type": "string", "description": "The markdown content of the note" },
+        "type": { "type": "string", "enum": ["text", "checklist", "audio"], "description": "Type of note" },
+        "checklistItems": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "text": { "type": "string" },
+              "checked": { "type": "boolean" }
+            }
+          }
+        },
+        "audioData": { "type": "string", "description": "Base64 encoded audio data" },
+        "category": { "type": "string", "description": "AI-categorized tag for the note" },
+        "userId": { "type": "string", "description": "The owner of the note" },
+        "color": { "type": "string", "description": "Background color of the note card" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Last update timestamp" }
+      },
+      "required": ["title", "content", "type", "userId", "createdAt", "updatedAt"]
+    },
+    "UserSettings": {
+      "title": "UserSettings",
+      "description": "User preferences for the UI theme",
+      "type": "object",
+      "properties": {
+        "theme": { "type": "string", "enum": ["default", "doodle", "anime", "cartoon"], "description": "Global UI theme" },
+        "backgroundImage": { "type": "string", "description": "Selected background image URL" },
+        "doodleIntensity": { "type": "number", "description": "Opacity of doodle pattern" },
+        "assistantName": { "type": "string", "description": "Custom name for the AI assistant" }
+      }
+    }
+  },
+  "firestore": {
+    "notes": {
+      "schema": { "$ref": "Note" },
+      "description": "Collection of user notes"
+    },
+    "settings": {
+      "schema": { "$ref": "UserSettings" },
+      "description": "User specific settings, document ID is the userId"
+    }
+  }
+}

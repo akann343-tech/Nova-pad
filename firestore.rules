@@ -1,0 +1,77 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Note validation
+    function isValidNote(data) {
+      return data.keys().hasAll(['title', 'content', 'type', 'userId', 'createdAt', 'updatedAt'])
+        && data.title is string && data.title.size() <= 200
+        && data.content is string && data.content.size() <= 10000
+        && data.type in ['text', 'checklist', 'audio']
+        && (!data.keys().hasAny(['checklistItems']) || (data.checklistItems is list && data.checklistItems.size() <= 100))
+        && (!data.keys().hasAny(['audioData']) || (data.audioData is string && data.audioData.size() <= 1000000))
+        && data.userId == request.auth.uid
+        && (data.category == null || (data.category is string && data.category.size() <= 50))
+        && (data.color == null || (data.color is string && data.color.size() <= 20))
+        && data.createdAt == request.time
+        && data.updatedAt == request.time;
+    }
+
+    function isValidNoteUpdate(data) {
+      return data.title is string && data.title.size() <= 200
+        && data.content is string && data.content.size() <= 10000
+        && data.type in ['text', 'checklist', 'audio']
+        && (!data.keys().hasAny(['checklistItems']) || (data.checklistItems is list && data.checklistItems.size() <= 100))
+        && (!data.keys().hasAny(['audioData']) || (data.audioData is string && data.audioData.size() <= 1000000))
+        && data.userId == request.auth.uid
+        && (data.category == null || (data.category is string && data.category.size() <= 50))
+        && (data.color == null || (data.color is string && data.color.size() <= 20))
+        && data.updatedAt == request.time;
+    }
+
+    match /notes/{noteId} {
+      allow get: if isOwner(existing().userId);
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      
+      allow create: if isSignedIn() 
+        && isValidNote(incoming());
+        
+      allow update: if isOwner(existing().userId)
+        && isValidNoteUpdate(incoming())
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt;
+        
+      allow delete: if isOwner(existing().userId);
+    }
+
+    match /settings/{userId} {
+      allow get: if isOwner(userId);
+      allow write: if isOwner(userId);
+    }
+  }
+}
